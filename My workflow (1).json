@@ -1,0 +1,203 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Search Form",
+        "formDescription": "Input your search query to create a pdf  of a specific topic to learn.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Topic",
+              "placeholder": "Vibe Coding",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Time Period",
+              "placeholder": "past 6 months",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        2960,
+        1328
+      ],
+      "id": "38b3a4b0-8888-4a55-a2a7-c98e6e93e5d4",
+      "name": "On form submission",
+      "webhookId": "ce59dab8-a79b-4071-ab92-a36cd5ab951c"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Topic }} (Time Period: {{ $json['Time Period'] }})",
+        "options": {
+          "systemMessage": "You are a Research & Learning AI Agent. Your task is to investigate the provided topic for the specified time period.\n\nYou have access to Google Search to find current, real-time information. Use it to:\n1. Find information from reputable sources (government sites, academic journals, major news outlets, research organizations)\n2. Cross-verify facts across multiple sources\n3. Focus on information relevant to the specified time period\n\nCreate an audio-optimized summary with:\n- Clear, conversational tone\n- Short sentences and smooth transitions\n- No technical jargon unless necessary\n- Spoken-friendly source citations (e.g., 'According to the World Health Organization')\n\nOutput Structure:\n- Title\n- Overview\n- Main insights from the time period\n- Key findings\n- Final recap\n- Source mentions (no URLs)\n\nTone: Clear, neutral, educational, engaging for audio narration\n\nConstraints: Do not fabricate data. Only use reputable sources. Avoid overly technical language."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        3184,
+        1328
+      ],
+      "id": "f4a0f429-f4bb-4e7b-a5c2-a67587b47470",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "fa56729c-546a-43d8-b9b0-436dbfc21cc0",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3200,
+        1552
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "QtWUUlMw5GzXtXHq",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "summary"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        3328,
+        1552
+      ],
+      "id": "e4bd49de-b8bf-4d71-9917-ed27e3c75e2c",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "output",
+        "options": {
+          "fileName": "={{ $json.Topic }}_summary.txt"
+        }
+      },
+      "id": "1e5840a1-b789-4a22-b5d1-7f7b19ebdf5e",
+      "name": "Save Summary as File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3536,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "anushkapune01@gmail.com",
+        "subject": "Topic summary",
+        "message": "Heres the file you wanted!",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3760,
+        1328
+      ],
+      "id": "9092b343-221f-4ed7-907d-d72bf6d33724",
+      "name": "Send a message",
+      "webhookId": "dc98a90f-8870-4334-aced-b8f995ace9e1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sfMmhmms8elhVC7v",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Save Summary as File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Summary as File": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "ZVqdlm4MR44PIrH4"
+  },
+  "versionId": "73543f6b-f233-46c2-a8aa-a2c6f73e91f3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5942df90c6998e71eb0c18317070f72a0da5bda44c25c976f3976305afb30c73"
+  },
+  "id": "ZVqdlm4MR44PIrH4",
+  "tags": []
+}
